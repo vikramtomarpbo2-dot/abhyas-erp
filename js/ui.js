@@ -85,21 +85,22 @@
     const v = s[k] === undefined || s[k] === null ? '' : s[k];
     const set = (val) => { s[k] = val; if (o.on) o.on(val, s); ERP.up(); };
     const id = `f_${o.id || ''}${k}`;
-    if (o.type === 'chk') return html`<label class=${'fld chkf ' + (o.w ? 'w' + o.w : '')}><span class="chk"><input type="checkbox" checked=${!!v} disabled=${o.ro} onChange=${(e) => set(e.target.checked)} />${label}</span></label>`;
+    const al = label ? undefined : o.al; // lines in a grid carry their name in the column header, so name the box itself
+    if (o.type === 'chk') return html`<label class=${'fld chkf ' + (o.w ? 'w' + o.w : '')}><span class="chk"><input type="checkbox" aria-label=${al} checked=${!!v} disabled=${o.ro} onChange=${(e) => set(e.target.checked)} />${label}</span></label>`;
     const dom = o.f4 && UI.F4[o.f4];
     const text = o.t !== undefined ? o.t : dom && v ? dom.text(String(v)) : '';
     const inp = o.ro
-      ? html`<input id=${id} value=${o.type === 'date' ? fdate(v) : o.type === 'num' && v !== '' ? fqty(v) : v} readonly tabindex="-1" />`
-      : o.sel ? html`<select id=${id} value=${v} onChange=${(e) => set(e.target.value)}>${o.sel.map(([a, b]) => html`<option value=${a} selected=${String(a) === String(v)}>${b}</option>`)}</select>`
-        : o.type === 'area' ? html`<textarea id=${id} value=${v} onInput=${(e) => set(e.target.value)}></textarea>`
-          : html`<input id=${id} type=${o.type === 'date' ? 'date' : 'text'} inputmode=${o.type === 'num' ? 'decimal' : undefined} class=${o.type === 'num' ? 'num' : ''} value=${v} autocomplete="off" autocapitalize=${dom ? 'characters' : 'sentences'} spellcheck=${false} placeholder=${o.ph || ''} data-f4=${dom ? k : undefined}
+      ? html`<input id=${id} aria-label=${al} value=${o.type === 'date' ? fdate(v) : o.type === 'num' && v !== '' ? fqty(v) : v} readonly tabindex="-1" />`
+      : o.sel ? html`<select id=${id} aria-label=${al} value=${v} onChange=${(e) => set(e.target.value)}>${o.sel.map(([a, b]) => html`<option value=${a} selected=${String(a) === String(v)}>${b}</option>`)}</select>`
+        : o.type === 'area' ? html`<textarea id=${id} aria-label=${al} value=${v} onInput=${(e) => set(e.target.value)}></textarea>`
+          : html`<input id=${id} aria-label=${al} type=${o.type === 'date' ? 'date' : 'text'} inputmode=${o.type === 'num' ? 'decimal' : undefined} class=${o.type === 'num' ? 'num' : ''} value=${v} autocomplete="off" autocapitalize=${dom ? 'characters' : 'sentences'} spellcheck=${false} placeholder=${o.ph || ''} data-f4=${dom ? k : undefined}
               onInput=${(e) => { s[k] = o.type === 'num' ? e.target.value.replace(/,/g, '') : e.target.value; if (o.live && o.on) o.on(s[k], s); ERP.up(); }}
               onChange=${(e) => { let x = e.target.value.trim(); if (dom) x = x.toUpperCase(); if (o.type === 'num') x = x.replace(/,/g, ''); if (o.type === 'num' && x !== '' && isNaN(+x)) x = ''; set(x); }}
               onKeyDown=${(e) => { if (e.key === 'F4' && dom) { e.preventDefault(); help(); } }} />`;
     const help = () => ERP.dialog({ f4: o.f4, title: dom.t, filter: o.filter, pick: (x) => set(x) });
     return html`<label class=${'fld ' + (o.w ? 'w' + o.w : '')} for=${id}>
       <span>${label}${o.req ? html`<b title="Required">*</b>` : ''}${o.x && ERP.db.ui.tech ? html`<span class="tech">${o.x}</span>` : ''}</span>
-      <span class=${'inp' + (o.ro ? ' ro' : '')}>${inp}${dom && !o.ro ? html`<button type="button" class="f4" aria-label=${'Value help for ' + label} onClick=${(e) => { e.preventDefault(); help(); }}>${UI.icon.list}</button>` : ''}</span>
+      <span class=${'inp' + (o.ro ? ' ro' : '')}>${inp}${dom && !o.ro ? html`<button type="button" class="f4" aria-label=${'Value help for ' + (label || o.al)} onClick=${(e) => { e.preventDefault(); help(); }}>${UI.icon.list}</button>` : ''}</span>
       ${text ? html`<span class="ftx">${text}</span>` : ''}</label>`;
   };
   UI.fields = (...f) => html`<div class="fields">${f}</div>`;
@@ -117,7 +118,7 @@
     const cell = (r, c, i) => {
       if (c.show && !c.show(r)) return '';
       if (c.get) return c.get(r, i);
-      return UI.f(r, c.k, '', { id: `r${i}_`, f4: c.f4, type: c.num ? 'num' : c.date ? 'date' : c.chk ? 'chk' : undefined, sel: c.sel, ro: c.ro && (c.ro === true || c.ro(r)), on: c.on, live: c.live, filter: c.filter && ((x) => c.filter(x, r)) });
+      return UI.f(r, c.k, '', { id: `r${i}_`, al: `${c.t}, line ${i + 1}`, f4: c.f4, type: c.num ? 'num' : c.date ? 'date' : c.chk ? 'chk' : undefined, sel: c.sel, ro: c.ro && (c.ro === true || c.ro(r)), on: c.on, live: c.live, filter: c.filter && ((x) => c.filter(x, r)) });
     };
     return html`<div><div class="gridwrap"><table class="grid"><thead><tr>${cols.map((c) => html`<th class=${c.num || c.r ? 'num' : ''} style=${c.w ? `min-width:${c.w}px` : ''}>${c.t}${c.x && ERP.db.ui.tech ? html`<span class="tech">${c.x}</span>` : ''}</th>`)}${o.del ? html`<th><span class="sr">Remove</span></th>` : ''}</tr></thead>
       <tbody>${rows.map((r, i) => html`<tr key=${i}>${cols.map((c) => html`<td class=${(c.get ? 'ro ' : '') + (c.wide ? 'wide ' : '') + (c.num || c.r ? 'num' : '')} data-l=${c.t}>${cell(r, c, i)}</td>`)}${o.del ? html`<td class="del"><button type="button" class="icon" aria-label=${'Remove line ' + (i + 1)} onClick=${() => { rows.splice(i, 1); if (!rows.length && o.add) rows.push(o.add()); ERP.up(); }}>${UI.icon.del}</button></td>` : ''}</tr>`)}</tbody></table></div>

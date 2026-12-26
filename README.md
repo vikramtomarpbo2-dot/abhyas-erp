@@ -42,6 +42,14 @@ Download the repository and open `index.html`. There is nothing to build or inst
 
 Your practice data is stored in your browser only. The menu lets you save a copy, load it on another device, or start the company again.
 
+## Publish a change
+
+The site is served from the `gh-pages` branch, which is a copy of `main`. After committing to `main`:
+
+```
+git push origin main main:gh-pages
+```
+
 ## Tests
 
 ```
